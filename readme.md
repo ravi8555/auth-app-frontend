@@ -258,3 +258,18 @@ FreeAPI for providing the authentication backend
 Tailwind CSS for the utility-first CSS framework
 
 Google Fonts for the Inter font family
+
+
+The key additions in the "IMPORTANT: FreeAPI Limited Access Notice" section include:
+
+1. **Rate Limits** - Clear explanation of request limitations
+2. **Data Persistence** - Warning about potential data clearing
+3. **Session Duration** - Information about token expiration
+4. **Concurrent Requests** - Limitations for multiple users
+5. **API Response Times** - Realistic performance expectations
+6. **Testing Recommendations** - Best practices for reliable testing
+7. **Alternative Options** - Other services to consider
+8. **Error Handling** - How the app copes with limitations
+9. **Troubleshooting** - What to do when service is unavailable
+
+This section prepares users for potential issues with the free API service and provides practical solutions and alternatives.

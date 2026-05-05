@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Auth System - Login, Register & Profile | FreeAPI</title>
+    <title>Auth System - Fixed CORS Version</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
@@ -24,7 +24,7 @@
 <script>
     const API_BASE = 'https://api.freeapi.app/api/v1/users';
     
-    // Store tokens in localStorage as fallback since cookies might be blocked by CORS
+    // Store tokens in localStorage (no credentials: 'include' needed)
     let accessToken = localStorage.getItem('accessToken') || null;
     let refreshToken = localStorage.getItem('refreshToken') || null;
     let currentUser = null;
@@ -41,18 +41,29 @@
 
     function escapeHtml(str) { if (!str) return ''; return str.replace(/[&<>]/g, (m) => m === '&' ? '&amp;' : m === '<' ? '&lt;' : '&gt;'); }
 
+    // CRITICAL FIX: Remove credentials: 'include' to avoid CORS wildcard issue
     async function apiRequest(endpoint, method, body = null, requiresAuth = false) {
-        const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
-        if (requiresAuth && accessToken) headers['Authorization'] = `Bearer ${accessToken}`;
+        const headers = { 
+            'Content-Type': 'application/json', 
+            'Accept': 'application/json' 
+        };
         
-        const options = { method, headers, credentials: 'include' };
+        if (requiresAuth && accessToken) {
+            headers['Authorization'] = `Bearer ${accessToken}`;
+        }
+        
+        const options = { 
+            method, 
+            headers
+            // REMOVED: credentials: 'include' - this was causing the CORS error
+        };
+        
         if (body) options.body = JSON.stringify(body);
         
         try {
             const response = await fetch(`${API_BASE}${endpoint}`, options);
             const data = await response.json();
             
-            // Handle token expiration
             if (response.status === 401 && requiresAuth) {
                 localStorage.removeItem('accessToken');
                 localStorage.removeItem('refreshToken');
@@ -67,6 +78,7 @@
             return { response, data };
         } catch (error) {
             console.error('API Error:', error);
+            showToast('Network error. Please check your connection.', 'error');
             return { response: null, data: null, error: error.message };
         }
     }
@@ -112,7 +124,6 @@
         if (result && result.response && (result.response.status === 200 || result.response.status === 201) && result.data?.statusCode === 200) {
             showToast('Registration successful! Please login.', 'success');
             form.reset();
-            // Switch to login tab
             document.getElementById('login-tab')?.click();
         } else {
             const errorMsg = result?.data?.message || 'Registration failed. Username or email may exist.';
@@ -142,11 +153,15 @@
         submitBtn.innerHTML = originalText;
 
         if (result && result.response && result.response.status === 200 && result.data?.statusCode === 200 && result.data?.data) {
-            // Save tokens from response
-            if (result.data.data.accessToken) accessToken = result.data.data.accessToken;
-            if (result.data.data.refreshToken) refreshToken = result.data.data.refreshToken;
-            if (accessToken) localStorage.setItem('accessToken', accessToken);
-            if (refreshToken) localStorage.setItem('refreshToken', refreshToken);
+            // Extract tokens from response (adjust based on actual API response structure)
+            if (result.data.data.accessToken) {
+                accessToken = result.data.data.accessToken;
+                localStorage.setItem('accessToken', accessToken);
+            }
+            if (result.data.data.refreshToken) {
+                refreshToken = result.data.data.refreshToken;
+                localStorage.setItem('refreshToken', refreshToken);
+            }
             
             currentUser = result.data.data.user || result.data.data;
             showToast(`Welcome back, ${username}!`, 'success');
@@ -159,7 +174,9 @@
 
     async function handleLogout() {
         showToast('Logging out...', 'success');
-        await apiRequest('/logout', 'POST', null, true);
+        if (accessToken) {
+            await apiRequest('/logout', 'POST', null, true);
+        }
         localStorage.removeItem('accessToken');
         localStorage.removeItem('refreshToken');
         accessToken = null;
@@ -174,7 +191,7 @@
             <div class="glass-card overflow-hidden w-full max-w-4xl mx-auto">
                 <div class="bg-gradient-to-r from-indigo-600 to-purple-600 px-8 py-6">
                     <h1 class="text-3xl font-bold text-white text-center">🔐 AuthFlow</h1>
-                    <p class="text-indigo-100 text-center mt-2">Secure Authentication System</p>
+                    <p class="text-indigo-100 text-center mt-2">CORS-Fixed Authentication System</p>
                 </div>
                 <div class="flex border-b border-gray-200 px-6 pt-4">
                     <button id="login-tab" class="py-3 px-6 font-semibold text-indigo-600 border-b-2 border-indigo-500">🔑 Login</button>
@@ -187,6 +204,7 @@
                         <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl transition shadow-lg">Sign In</button>
                     </form>
                     <p class="text-center text-xs text-gray-500 mt-6">Demo: username "doejohn" / password "test@123"</p>
+                    <p class="text-center text-xs text-amber-600 mt-2">⚠️ Note: FreeAPI has CORS limitations. If login fails, try registering a new account.</p>
                 </div>
                 <div id="register-panel" class="p-8 hidden">
                     <form id="register-form" class="space-y-4">
